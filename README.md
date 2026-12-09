@@ -1,42 +1,52 @@
-# tsudoi (集い) — brew & wfc log
+# ~/tsudoi (集い)
 
-Personal wfc / coffee log by **hishoumi**. React + Vite + Tailwind v4 + Supabase.
+minimal, terminal-inspired wfc (work from cafe) & coffee brew archive.
 
-## Run
+live: [tsudoi.vercel.app](https://tsudoi.vercel.app)
 
-```bash
-cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-npm install
+---
+
+### features
+
+- **dual-mode archive** — separate feeds for `visited logs` and `unvisited places` radar
+- **wfc & parking intel** — tracks wi-fi speed, power outlets, seating ergonomics, maps link, and parking attendant status (`bebas tukang parkir`)
+- **instant filtering** — real-time `grep` search, sorting (`newest`, `top rated`, `a-z`), and quick filter tags (`#wfc-ready`, `#bebas-tukang-parkir`, `#stopkontak-melimpah`, `#5-stars`)
+- **export utilities** — one-click copy formatted text for google maps reviews and notion/markdown
+- **shareable card generator** — renders a `900×1125` summary card on html5 `<canvas>` matched to the active color theme, downloadable as png
+- **theme & background engine** — 10 terminal color palettes (`tokyo night`, `kanagawa wave`, `rosé pine`, `catppuccin mocha`, `gruvbox`, `nord`, `everforest`, `dracula`, `ayu dark`, `sumi ink`) with preset/custom wallpapers and `dither`, `shadow`, or `ascii` overlays
+- **admin auth** — public read-only access with supabase email/password auth and uuid-locked row-level security (rls)
+
+---
+
+### stack
+
+- **frontend:** react, vite, tailwind css
+- **backend & auth:** supabase (postgresql + supabase auth)
+- **deployment:** vercel
+
+---
+
+### local setup
+
+1. **clone & install**
+   ```bash
+   git clone [https://github.com/hishoumi/tsudoi.git](https://github.com/hishoumi/tsudoi.git)
+   cd tsudoi
+   npm install
+   ```
+
+environment variables
+copy .env.example to .env and fill in your supabase credentials:
+
+Code snippet
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SITE_URL=http://localhost:5173
+database migration
+create an admin user in supabase authentication, replace the placeholder uuid inside supabase/migrations/001_admin_auth.sql, and run the query in the supabase sql editor.
+
+run dev server
+
+Bash
 npm run dev
-```
-
-## Structure
-
-```
-src/
-  App.jsx            composition + page state
-  components/        Header, Tabs, SearchBox, FilterBar, ReviewCard, ReviewForm,
-                     ThemePanel, ShareModal, Toasts, Background, ui (Button/Field/Toggle)
-  hooks/             useReviews (data + optimistic writes), useAdmin, useTheme, useToasts
-  lib/               supabase client, themes (palettes), filters, format (gmaps/md text),
-                     shareCard (canvas), options, storage, image
-public/bg/           optimised .webp backgrounds + thumbs
-```
-
-Palettes are applied as CSS variables (`--c-*`) and mapped to Tailwind tokens in
-`src/index.css` (`bg-canvas`, `bg-surface`, `border-line`, `text-ink`, `text-dim`,
-`text-accent`, `text-accent2`). To add a palette, add one entry in `src/lib/themes.js`.
-
-## Admin auth (Supabase Auth)
-
-Admin writes need a real Supabase login; the old `x-admin-pin` header is gone.
-
-1. Supabase dashboard > Authentication > Users > **Add user** (your email + a strong password). Copy the user's UUID.
-2. Authentication > Sign In / Providers > turn **off** "Allow new users to sign up".
-3. Open `supabase/migrations/001_admin_auth.sql`, replace the zero UUID (3 places), run it in the SQL editor.
-4. Deploy, then use "sudo login" in the header.
-
-The same SQL adds the optional `maps_url` column (google maps link per entry). Without a link,
-"open in maps" falls back to a google maps search for the cafe name + area.
-
-Set `VITE_SITE_URL` at build time so `og:image` / `og:url` are absolute.
+crafted by hishoumi
