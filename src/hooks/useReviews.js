@@ -54,15 +54,21 @@ export function useReviews({ notify, onDenied }) {
     [notify, onDenied],
   );
 
-  // runs a insert/update; if the maps_url column is not migrated yet, retries without it
+  // insert/update; columns missing from the db (migration not run yet) are dropped and reported
   const save = useCallback(
     async (build, values, verb) => {
-      let res = await build(values);
-      if (res.error?.code === "PGRST204" && /maps_url/.test(res.error.message)) {
-        const { maps_url: _omit, ...rest } = values;
-        notify("kolom maps_url belum ada, jalankan migration sql dulu", "error");
-        res = await build(rest);
+      let payload = values;
+      const skipped = [];
+      let res = await build(payload);
+      while (res.error?.code === "PGRST204") {
+        const col = /'([^']+)' column/.exec(res.error.message)?.[1];
+        if (!col || !(col in payload)) break;
+        skipped.push(col);
+        const { [col]: _omit, ...rest } = payload;
+        payload = rest;
+        res = await build(payload);
       }
+      if (skipped.length) notify(`kolom belum ada di db: ${skipped.join(", ")}. jalankan migration sql`, "error");
       const { data, error: err } = res;
       if (err || !data) {
         if (!err || isDenied(err)) onDenied();

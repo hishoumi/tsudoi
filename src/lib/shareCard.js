@@ -1,3 +1,7 @@
+import { hoursLabel } from "./hours.js";
+import { priceTier, rp } from "./money.js";
+import { verdictOf } from "./verdict.js";
+
 const W = 900;
 const H = 1125;
 const FONT = `"JetBrains Mono", ui-monospace, monospace`;
@@ -38,7 +42,7 @@ export function drawShareCard(canvas, item, p) {
 
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = p.border;
+  ctx.strokeStyle = item.is_goated ? "#fbbf24" : p.border;
   ctx.lineWidth = 4;
   ctx.strokeRect(48, 48, W - 96, H - 96);
   ctx.fillStyle = p.card;
@@ -59,17 +63,41 @@ export function drawShareCard(canvas, item, p) {
   ctx.lineTo(W - left, 175);
   ctx.stroke();
 
-  // name / area / stars
+  // name / area
   ctx.fillStyle = p.accent;
   ctx.font = font(46, "700");
   ctx.fillText(fit(ctx, item.name, inner), left, 250);
   ctx.fillStyle = p.muted;
   ctx.font = font(26);
   ctx.fillText(fit(ctx, `@${(item.location || "").toLowerCase()}`, inner), left, 295);
-  ctx.fillStyle = "#fbbf24";
-  ctx.font = font(34);
-  const rating = Math.min(5, Math.max(0, item.rating || 0));
-  ctx.fillText("★".repeat(rating) + "☆".repeat(5 - rating), left, 355);
+
+  // verdict: dots + label, goated pill on the right
+  const v = verdictOf(item.rating);
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.arc(left + 12 + i * 34, 343, 11, 0, Math.PI * 2);
+    if (i < v.level) {
+      ctx.fillStyle = p.accent2;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = p.accent2;
+  ctx.font = font(34, "700");
+  ctx.fillText(v.label, left + 195, 355);
+  if (item.is_goated) {
+    ctx.font = font(24, "700");
+    const label = "GOATED";
+    const w = ctx.measureText(label).width + 36;
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(W - left - w, 322, w, 44);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText(label, W - left - w + 18, 353);
+  }
 
   // brew box
   ctx.fillStyle = p.bg;
@@ -88,13 +116,16 @@ export function drawShareCard(canvas, item, p) {
   ctx.fillText(fit(ctx, item.bean_notes || "no tasting notes", inner - 56), left + 28, 518);
 
   // specs
+  const price = item.avg_spend != null ? `~${rp(item.avg_spend)} ${priceTier(item.avg_spend)}` : "n/a";
   const specs = [
     ["WI-FI", item.wifi_speed || "n/a"],
-    ["OUTLETS", (item.power_outlets || "-").toLowerCase()],
+    ["OUTLETS", `${(item.power_outlets || "-").toLowerCase()}${item.laptop_policy ? ` • laptop ${item.laptop_policy.toLowerCase()}` : ""}`],
     ["SEATING", (item.seating || "-").toLowerCase()],
     ["PARKING", `${(item.parking || "-").toLowerCase()} (${item.has_parking_attendant ? "tukang parkir" : "bebas parkir"})`],
+    ["PRICE", price],
+    ["VIBE", [item.noise, hoursLabel(item)].filter(Boolean).join(" • ") || "n/a"],
   ];
-  let y = 595;
+  let y = 592;
   for (const [label, value] of specs) {
     ctx.fillStyle = p.muted;
     ctx.font = font(22);
@@ -102,22 +133,21 @@ export function drawShareCard(canvas, item, p) {
     ctx.fillStyle = p.text;
     ctx.font = font(22, "700");
     ctx.fillText(fit(ctx, value, W - 290 - left), 290, y);
-    y += 54;
+    y += 46;
   }
 
-  // remarks
+  // one-line verdict (falls back to remarks)
   ctx.strokeStyle = p.border;
   ctx.beginPath();
-  ctx.moveTo(left, 825);
-  ctx.lineTo(W - left, 825);
+  ctx.moveTo(left, 868);
+  ctx.lineTo(W - left, 868);
   ctx.stroke();
   ctx.fillStyle = p.muted;
   ctx.font = font(23, "400", "italic");
-  const note = item.notes ? `"${item.notes}"` : '"solid spot for a quiet brew."';
-  wrap(ctx, note, inner, 4).forEach((line, i) => ctx.fillText(line, left, 875 + i * 34));
+  const quote = item.tagline || item.notes || "solid spot for a quiet brew.";
+  wrap(ctx, `"${quote}"`, inner, 3).forEach((line, i) => ctx.fillText(line, left, 913 + i * 34));
 
-  // footer
   ctx.fillStyle = p.muted;
   ctx.font = font(20);
-  ctx.fillText(`logged by hishoumi • ${p.label}`, left, 1020);
+  ctx.fillText(`logged by hishoumi • ${p.label}`, left, 1030);
 }

@@ -1,52 +1,51 @@
-# ~/tsudoi (集い)
+# tsudoi (集い) — brew & wfc log
 
-minimal, terminal-inspired wfc (work from cafe) & coffee brew archive.
+Personal wfc / coffee log by **hishoumi**. React + Vite + Tailwind v4 + Supabase.
 
-live: [tsudoi.vercel.app](https://tsudoi.vercel.app)
+## Run
 
----
-
-### features
-
-- **dual-mode archive** — separate feeds for `visited logs` and `unvisited places` radar
-- **wfc & parking intel** — tracks wi-fi speed, power outlets, seating ergonomics, maps link, and parking attendant status (`bebas tukang parkir`)
-- **instant filtering** — real-time `grep` search, sorting (`newest`, `top rated`, `a-z`), and quick filter tags (`#wfc-ready`, `#bebas-tukang-parkir`, `#stopkontak-melimpah`, `#5-stars`)
-- **export utilities** — one-click copy formatted text for google maps reviews and notion/markdown
-- **shareable card generator** — renders a `900×1125` summary card on html5 `<canvas>` matched to the active color theme, downloadable as png
-- **theme & background engine** — 10 terminal color palettes (`tokyo night`, `kanagawa wave`, `rosé pine`, `catppuccin mocha`, `gruvbox`, `nord`, `everforest`, `dracula`, `ayu dark`, `sumi ink`) with preset/custom wallpapers and `dither`, `shadow`, or `ascii` overlays
-- **admin auth** — public read-only access with supabase email/password auth and uuid-locked row-level security (rls)
-
----
-
-### stack
-
-- **frontend:** react, vite, tailwind css
-- **backend & auth:** supabase (postgresql + supabase auth)
-- **deployment:** vercel
-
----
-
-### local setup
-
-1. **clone & install**
-   ```bash
-   git clone [https://github.com/hishoumi/tsudoi.git](https://github.com/hishoumi/tsudoi.git)
-   cd tsudoi
-   npm install
-   ```
-
-environment variables
-copy .env.example to .env and fill in your supabase credentials:
-
-Code snippet
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-VITE_SITE_URL=http://localhost:5173
-database migration
-create an admin user in supabase authentication, replace the placeholder uuid inside supabase/migrations/001_admin_auth.sql, and run the query in the supabase sql editor.
-
-run dev server
-
-Bash
+```bash
+cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+npm install
 npm run dev
-crafted by hishoumi
+```
+
+## What it is
+
+A bible-style cafe guide: every visited spot gets a verdict (`nope → meh → decent → fire → peak`),
+a one-line verdict, price, hours + crowd notes, work setup, facilities, payments, tags and a
+last-verified date. Cafes you are a regular at can carry the 🐐 `goated` badge.
+
+- filters + sort + search all live in the url, so any view can be sent as a link (`share view`)
+- every cafe has its own link (`?cafe=ID`, `copy link`)
+- `random pick` draws from whatever the current tab / filters / search show
+
+## Structure
+
+```
+src/
+  App.jsx             composition
+  components/         ReviewCard, ReviewForm, FilterBar, RandomPick, GoatedStrip, Badges, ...
+  hooks/              useReviews, useAdmin, useTheme, useToasts, useViewState (url state)
+  lib/                verdict, money (price tiers), hours (open now / stale), filters,
+                      options (form + payload), urlState, format, shareCard, themes, ...
+supabase/migrations/  001_admin_auth.sql, 002_guide_fields.sql
+public/bg/            optimised .webp backgrounds + thumbs
+```
+
+Palettes are CSS variables mapped to Tailwind tokens in `src/index.css`.
+
+## Admin auth (Supabase Auth)
+
+Admin writes need a real Supabase login; the old `x-admin-pin` header is gone.
+
+1. Supabase dashboard > Authentication > Users > **Add user** (your email + a strong password). Copy the user's UUID.
+2. Authentication > Sign In / Providers > turn **off** "Allow new users to sign up".
+3. Open `supabase/migrations/001_admin_auth.sql`, replace the zero UUID (3 places), run it in the SQL editor.
+4. Run `supabase/migrations/002_guide_fields.sql` (adds the new guide columns).
+5. Deploy, then use "sudo login" in the header.
+
+`maps_url` is the optional google maps link per entry (added by both migrations, safe to run twice). Without a link,
+"open in maps" falls back to a google maps search for the cafe name + area.
+
+Set `VITE_SITE_URL` at build time so `og:image` / `og:url` are absolute.
