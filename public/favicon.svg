@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1a1b26" />
-  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#414868" stroke-width="2" />
+  <rect width="64" height="64" rx="14" fill="#1a1b26"/>
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
   <text x="32" y="44" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="34" fill="#7aa2f7">集</text>
 </svg>
